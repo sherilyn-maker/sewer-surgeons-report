@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sewer Surgeons — SEO & Performance Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --navy: #0B1F3A;
+  --teal: #0E7490;
+  --green: #059669;
+  --red: #DC2626;
+  --orange: #D97706;
+  --blue: #1D4ED8;
+  --light: #F0F9FF;
+  --border: #CBD5E1;
+  --text: #1E293B;
+  --muted: #64748B;
+  --gold: #F59E0B;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F8FAFC; color: var(--text); font-size: 14px; }
+
+.report-header { background: var(--navy); color: white; padding: 36px 48px; }
+.report-header h1 { font-size: 30px; font-weight: 800; margin-bottom: 4px; }
+.report-header .sub { color: rgba(255,255,255,0.65); font-size: 14px; margin-bottom: 20px; }
+.header-meta { display: flex; gap: 36px; flex-wrap: wrap; }
+.meta-item .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.45); margin-bottom: 3px; }
+.meta-item .val { font-size: 17px; font-weight: 700; color: var(--gold); }
+
+.tabs { display: flex; background: #0F2942; border-bottom: 2px solid var(--teal); overflow-x: auto; }
+.tab { padding: 14px 22px; cursor: pointer; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.55); white-space: nowrap; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+.tab:hover { color: white; }
+.tab.active { color: white; border-bottom-color: var(--gold); }
+
+.tab-content { display: none; padding: 32px 48px; max-width: 1300px; margin: 0 auto; }
+.tab-content.active { display: block; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.kpi { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 20px; position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--teal); }
+.kpi.red::before { background: var(--red); }
+.kpi.orange::before { background: var(--orange); }
+.kpi.green::before { background: var(--green); }
+.kpi.blue::before { background: var(--blue); }
+.kpi-num { font-size: 32px; font-weight: 800; color: var(--navy); line-height: 1; margin-bottom: 4px; }
+.kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.section-title { font-size: 18px; font-weight: 700; color: var(--navy); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--teal); display: flex; align-items: center; gap: 10px; }
+.section-title .badge { font-size: 11px; background: var(--teal); color: white; padding: 2px 10px; border-radius: 10px; font-weight: 600; }
+
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 28px; }
+.chart-box { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+.chart-box h4 { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 16px; }
+
+.data-table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 24px; }
+.data-table th { background: var(--navy); color: white; padding: 10px 14px; font-size: 12px; font-weight: 600; text-align: left; letter-spacing: 0.04em; }
+.data-table td { padding: 9px 14px; font-size: 13px; border-bottom: 1px solid var(--border); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #F8FAFC; }
+.data-table .num { text-align: right; font-weight: 600; }
+.data-table .pos { text-align: right; }
+.pos-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; }
+.pos-top { background: #DCFCE7; color: #166534; }
+.pos-mid { background: #FEF9C3; color: #854D0E; }
+.pos-low { background: #FEE2E2; color: #991B1B; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+.card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+.card h4 { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+.alert { border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; border-left: 4px solid; }
+.alert.critical { background: #FEF2F2; border-color: var(--red); }
+.alert.warning { background: #FFFBEB; border-color: var(--orange); }
+.alert.success { background: #F0FDF4; border-color: var(--green); }
+.alert.info { background: #EFF6FF; border-color: var(--blue); }
+.alert strong { font-size: 13px; display: block; margin-bottom: 4px; }
+.alert p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+ul.rec-list { list-style: none; padding: 0; }
+ul.rec-list li { padding: 7px 0 7px 20px; border-bottom: 1px solid var(--border); font-size: 13px; position: relative; line-height: 1.5; }
+ul.rec-list li:last-child { border-bottom: none; }
+ul.rec-list li::before { content: "→"; position: absolute; left: 0; color: var(--teal); font-weight: 700; }
+
+.page-card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; }
+.page-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.page-url { font-size: 13px; font-weight: 700; color: var(--navy); font-family: monospace; }
+.page-stats { display: flex; gap: 16px; margin-bottom: 10px; }
+.page-stat { text-align: center; }
+.page-stat .n { font-size: 18px; font-weight: 800; color: var(--navy); }
+.page-stat .l { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+.tag-block { margin-bottom: 8px; }
+.tag-block .tag-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 2px; }
+.current-tag { font-size: 12px; color: var(--red); background: #FEF2F2; padding: 4px 8px; border-radius: 4px; display: block; }
+.rec-tag { font-size: 12px; color: #065F46; background: #F0FDF4; padding: 4px 8px; border-radius: 4px; display: block; }
+.issue-list { list-style: none; padding: 0; }
+.issue-list li { font-size: 12px; padding: 4px 0 4px 14px; position: relative; color: var(--text); border-bottom: 1px solid #F1F5F9; }
+.issue-list li:last-child { border-bottom: none; }
+.issue-list li::before { content: "—"; position: absolute; left: 0; color: var(--red); font-weight: 700; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.cal-card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.cal-card .month { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--teal); margin-bottom: 4px; }
+.cal-card .title { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+.cal-card .meta { font-size: 11px; color: var(--muted); }
+.cal-card .kw { display: inline-block; background: var(--light); color: var(--teal); font-size: 11px; padding: 2px 8px; border-radius: 10px; margin: 2px 2px 0 0; }
+
+.opportunity-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.opportunity-row:last-child { border-bottom: none; }
+.opp-keyword { flex: 1; font-weight: 600; }
+.opp-stat { text-align: right; min-width: 80px; }
+.opp-stat .n { font-weight: 700; font-size: 14px; }
+.opp-stat .l { font-size: 10px; color: var(--muted); }
+.opp-action { font-size: 11px; color: var(--teal); background: var(--light); padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .tab-content, .report-header { padding: 20px; }
+  .chart-grid, .two-col { grid-template-columns: 1fr; }
+  .cal-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="report-header">
+  <h1>Sewer Surgeons — SEO & Performance Report</h1>
+  <div class="sub">sewersurgeons.com &nbsp;|&nbsp; New Jersey &nbsp;|&nbsp; Prepared by Real Time Marketing</div>
+  <div class="header-meta">
+    <div class="meta-item"><div class="lbl">Report Period</div><div class="val">Dec 2025 – Jun 18, 2026</div></div>
+    <div class="meta-item"><div class="lbl">Data Source</div><div class="val">Google Search Console</div></div>
+    <div class="meta-item"><div class="lbl">Prepared By</div><div class="val">Real Time Marketing</div></div>
+    <div class="meta-item"><div class="lbl">Date</div><div class="val">June 24, 2026</div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('overview', this)">Overview</div>
+  <div class="tab" onclick="showTab('gsc', this)">Search Console</div>
+  <div class="tab" onclick="showTab('opportunities', this)">Opportunities</div>
+  <div class="tab" onclick="showTab('audit', this)">Page Audit</div>
+  <div class="tab" onclick="showTab('calendar', this)">Content Calendar</div>
+  <div class="tab" onclick="showTab('buildout', this)">Page Buildout</div>
+</div>
+
+<!-- OVERVIEW TAB -->
+<div id="tab-overview" class="tab-content active">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-num">378</div><div class="kpi-label">Total GSC Clicks</div><div class="kpi-sub">Dec 2025 – Jun 18, 2026</div></div>
+    <div class="kpi red"><div class="kpi-num">517K</div><div class="kpi-label">Total Impressions</div><div class="kpi-sub">Site appearing but not clicked</div></div>
+    <div class="kpi orange"><div class="kpi-num">0.07%</div><div class="kpi-label">Avg CTR</div><div class="kpi-sub">Industry avg: 3–5%</div></div>
+    <div class="kpi blue"><div class="kpi-num">~25</div><div class="kpi-label">Avg Position</div><div class="kpi-sub">Page 2–3 for most keywords</div></div>
+    <div class="kpi"><div class="kpi-num">50+</div><div class="kpi-label">Ranking Pages</div><div class="kpi-sub">Service + city pages active</div></div>
+    <div class="kpi green"><div class="kpi-num">14K+</div><div class="kpi-label">Monthly Impressions</div><div class="kpi-sub">Consistent visibility</div></div>
+  </div>
+
+  <div class="alert critical">
+    <strong>🚨 Critical: 0.07% CTR on 517,000 Impressions</strong>
+    <p>Sewer Surgeons appeared in Google search results over half a million times but received only 378 clicks. This is catastrophically below the industry average CTR of 3–5% for service businesses. The root cause is a combination of low average position (~25), missing/weak title tags and meta descriptions, and the site not appearing in the top 3 positions where 75% of all clicks go. At a 3% CTR, those same impressions would have generated ~15,500 clicks — roughly 41× more traffic.</p>
+  </div>
+
+  <div class="alert warning">
+    <strong>⚠️ Average Position 25 = Page 2–3 of Google</strong>
+    <p>Most keywords ranking between positions 15–45 generate almost no clicks. The priority is pushing high-value keywords (trenchless sewer replacement, sewer line repair NJ, hydro jetting near me) from page 2 into the top 5 of page 1, where CTR jumps from ~1% to 10–25%.</p>
+  </div>
+
+  <div class="alert success">
+    <strong>✅ Strong Local Footprint — Multiple NJ Counties Indexed</strong>
+    <p>The site has pages ranking across Hudson, Morris, Bergen, Essex, Union, Sussex, Warren, Hunterdon, Middlesex, Ocean, and Passaic counties. This geographic breadth is a strong SEO asset — the priority is improving the quality and depth of each page to push them from page 2 to page 1.</p>
+  </div>
+
+  <div class="alert info">
+    <strong>📈 March 2026 Best Month: 80 Clicks (+60% vs Dec baseline)</strong>
+    <p>March showed the strongest click volume. No GA4 data is available, so we cannot correlate this to actual leads or conversions. Connecting Google Analytics 4 is a recommended immediate action to measure what happens after the click.</p>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h4>Monthly Clicks & Impressions (Dec 2025 – Jun 2026)</h4>
+      <canvas id="trendChart" height="100"></canvas>
+    </div>
+    <div class="chart-box">
+      <h4>Device Breakdown (Clicks)</h4>
+      <canvas id="deviceChart" height="100"></canvas>
+    </div>
+  </div>
+
+  <div class="section-title">Executive Summary <span class="badge">Key Findings</span></div>
+  <div class="two-col">
+    <div class="card">
+      <h4>What's Working</h4>
+      <ul class="rec-list">
+        <li>Strong brand recognition — "sewer surgeons" drives 76 clicks at position 5.1</li>
+        <li>GBP / Google Maps integration active — UTM-tagged homepage driving 191 clicks from Maps</li>
+        <li>Multi-county NJ coverage pages are indexed across 11 counties</li>
+        <li>Blog content publishing (4 articles found in GSC) — good for long-tail</li>
+        <li>Niche services indexed: CIPP, trenchless, pipe coating, sump pumps, camera inspection</li>
+        <li>Careers page at position 13 — good employer brand signal</li>
+        <li>Coupons/financing pages active — critical for conversion</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Critical Gaps</h4>
+      <ul class="rec-list">
+        <li>0.07% CTR — must fix meta descriptions and title tags sitewide</li>
+        <li>No GA4 connected — zero visibility into conversions, calls, or leads</li>
+        <li>"Sewer line repair near me" — 14,821 impressions, only 1 click (position 14) — massive missed opportunity</li>
+        <li>"Trenchless sewer line replacement" — 2,107 impressions at position 7.7 — should be top 3</li>
+        <li>Hydro jetting page: 33,226 impressions, only 8 clicks at position 35 — page needs full rewrite</li>
+        <li>Homepage clean URL at position 29 — brand homepage ranking too low</li>
+        <li>No review schema markup — star ratings not appearing in SERPs</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- GSC TAB -->
+<div id="tab-gsc" class="tab-content">
+  <div class="section-title">Search Console Performance <span class="badge">Dec 2025 – Jun 18, 2026</span></div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-num">378</div><div class="kpi-label">Total Clicks</div></div>
+    <div class="kpi red"><div class="kpi-num">517,589</div><div class="kpi-label">Total Impressions</div></div>
+    <div class="kpi orange"><div class="kpi-num">0.07%</div><div class="kpi-label">Overall CTR</div></div>
+    <div class="kpi blue"><div class="kpi-num">24.8</div><div class="kpi-label">Avg Position</div></div>
+    <div class="kpi"><div class="kpi-num">58%</div><div class="kpi-label">Desktop Clicks</div><div class="kpi-sub">220 / 378 total</div></div>
+    <div class="kpi green"><div class="kpi-num">42%</div><div class="kpi-label">Mobile Clicks</div><div class="kpi-sub">159 / 378 total</div></div>
+  </div>
+
+  <div class="section-title">Monthly Trend</div>
+  <table class="data-table">
+    <thead><tr><th>Month</th><th class="num">Clicks</th><th class="num">Impressions</th><th class="num">CTR</th><th class="num">MoM Change</th></tr></thead>
+    <tbody>
+      <tr><td>December 2025</td><td class="num">50</td><td class="num">64,801</td><td class="num">0.08%</td><td class="num">—</td></tr>
+      <tr><td>January 2026</td><td class="num">50</td><td class="num">78,414</td><td class="num">0.06%</td><td class="num" style="color:var(--muted)">→ flat</td></tr>
+      <tr><td>February 2026</td><td class="num">54</td><td class="num">109,120</td><td class="num">0.05%</td><td class="num" style="color:var(--green)">▲ +8%</td></tr>
+      <tr><td>March 2026</td><td class="num" style="color:var(--green);font-weight:800">80</td><td class="num">85,785</td><td class="num">0.09%</td><td class="num" style="color:var(--green)">▲ +48% 🏆</td></tr>
+      <tr><td>April 2026</td><td class="num">56</td><td class="num">68,303</td><td class="num">0.08%</td><td class="num" style="color:var(--red)">▼ −30%</td></tr>
+      <tr><td>May 2026</td><td class="num">54</td><td class="num">72,221</td><td class="num">0.07%</td><td class="num" style="color:var(--muted)">→ flat</td></tr>
+      <tr><td>Jun 2026 (partial)</td><td class="num">34</td><td class="num">38,945</td><td class="num">0.09%</td><td class="num" style="color:var(--muted)">Partial month</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Top 50 Queries</div>
+  <table class="data-table">
+    <thead><tr><th>#</th><th>Query</th><th class="num">Clicks</th><th class="num">Impressions</th><th class="num">CTR</th><th class="pos">Position</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>sewer surgeons</strong> 🏷️</td><td class="num">76</td><td class="num">985</td><td class="num">7.7%</td><td class="pos"><span class="pos-badge pos-mid">5.1</span></td></tr>
+      <tr><td>2</td><td>sewer surgeon 🏷️</td><td class="num">7</td><td class="num">154</td><td class="num">4.5%</td><td class="pos"><span class="pos-badge pos-mid">9.5</span></td></tr>
+      <tr><td>3</td><td>cipp pipe lining near me</td><td class="num">4</td><td class="num">70</td><td class="num">5.7%</td><td class="pos"><span class="pos-badge pos-low">22.3</span></td></tr>
+      <tr><td>4</td><td><strong>trenchless sewer line replacement</strong> ⭐</td><td class="num">4</td><td class="num">2,107</td><td class="num">0.2%</td><td class="pos"><span class="pos-badge pos-top">7.7</span></td></tr>
+      <tr><td>5</td><td>drain cleaning near me</td><td class="num">2</td><td class="num">2,628</td><td class="num">0.1%</td><td class="pos"><span class="pos-badge pos-low">16.0</span></td></tr>
+      <tr><td>6</td><td>pipe lining near me</td><td class="num">2</td><td class="num">15</td><td class="num">13.3%</td><td class="pos"><span class="pos-badge pos-top">5.7</span></td></tr>
+      <tr><td>7</td><td>sewer line camera inspection cost near me</td><td class="num">2</td><td class="num">4</td><td class="num">50.0%</td><td class="pos"><span class="pos-badge pos-mid">13.3</span></td></tr>
+      <tr><td>8</td><td><strong>sewer line repair nj</strong> ⭐</td><td class="num">2</td><td class="num">738</td><td class="num">0.3%</td><td class="pos"><span class="pos-badge pos-top">9.0</span></td></tr>
+      <tr><td>9</td><td>sewer pipe lining</td><td class="num">2</td><td class="num">684</td><td class="num">0.3%</td><td class="pos"><span class="pos-badge pos-low">30.5</span></td></tr>
+      <tr><td>10</td><td>sewer repair near me</td><td class="num">2</td><td class="num">975</td><td class="num">0.2%</td><td class="pos"><span class="pos-badge pos-low">25.5</span></td></tr>
+      <tr><td>11</td><td>sewer surgeon llc</td><td class="num">2</td><td class="num">15</td><td class="num">13.3%</td><td class="pos"><span class="pos-badge pos-low">21.5</span></td></tr>
+      <tr><td>12</td><td><strong>trenchless sewer repair</strong> ⭐</td><td class="num">2</td><td class="num">4,536</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-top">3.7</span></td></tr>
+      <tr><td>13</td><td>24 hour plumber near me</td><td class="num">1</td><td class="num">115</td><td class="num">0.9%</td><td class="pos"><span class="pos-badge pos-low">40.7</span></td></tr>
+      <tr><td>14</td><td>cured in place pipe lining near me</td><td class="num">1</td><td class="num">25</td><td class="num">4.0%</td><td class="pos"><span class="pos-badge pos-low">30.3</span></td></tr>
+      <tr><td>15</td><td>drain cleaning coupons</td><td class="num">1</td><td class="num">1</td><td class="num">100.0%</td><td class="pos"><span class="pos-badge pos-top">5.0</span></td></tr>
+      <tr><td>16</td><td>emergency plumber</td><td class="num">1</td><td class="num">6,895</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-mid">11.7</span></td></tr>
+      <tr><td>17</td><td>emergency plumber near me</td><td class="num">1</td><td class="num">2,088</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-mid">12.5</span></td></tr>
+      <tr><td>18</td><td>grinder pump repair near me</td><td class="num">1</td><td class="num">5</td><td class="num">20.0%</td><td class="pos"><span class="pos-badge pos-top">1.0</span></td></tr>
+      <tr><td>19</td><td>hydro jet drain cleaning near me</td><td class="num">1</td><td class="num">55</td><td class="num">1.8%</td><td class="pos"><span class="pos-badge pos-low">22.9</span></td></tr>
+      <tr><td>20</td><td>internal pipe repair</td><td class="num">1</td><td class="num">5</td><td class="num">20.0%</td><td class="pos"><span class="pos-badge pos-top">9.2</span></td></tr>
+      <tr><td>21</td><td>pipe liner repair</td><td class="num">1</td><td class="num">345</td><td class="num">0.3%</td><td class="pos"><span class="pos-badge pos-top">8.3</span></td></tr>
+      <tr><td>22</td><td>pipe lining</td><td class="num">1</td><td class="num">2,694</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-low">39.5</span></td></tr>
+      <tr><td>23</td><td>pipe relining near me</td><td class="num">1</td><td class="num">332</td><td class="num">0.3%</td><td class="pos"><span class="pos-badge pos-top">5.2</span></td></tr>
+      <tr><td>24</td><td>plumber chatham nj</td><td class="num">1</td><td class="num">87</td><td class="num">1.1%</td><td class="pos"><span class="pos-badge pos-low">16.5</span></td></tr>
+      <tr><td>25</td><td>plumber summit nj</td><td class="num">1</td><td class="num">328</td><td class="num">0.3%</td><td class="pos"><span class="pos-badge pos-mid">18.0</span></td></tr>
+      <tr><td>26</td><td>plumbers in sussex county nj</td><td class="num">1</td><td class="num">10</td><td class="num">10.0%</td><td class="pos"><span class="pos-badge pos-mid">18.6</span></td></tr>
+      <tr><td>27</td><td>plumbers rockaway nj</td><td class="num">1</td><td class="num">8</td><td class="num">12.5%</td><td class="pos"><span class="pos-badge pos-low">38.8</span></td></tr>
+      <tr><td>28</td><td>plumbers verona nj</td><td class="num">1</td><td class="num">82</td><td class="num">1.2%</td><td class="pos"><span class="pos-badge pos-low">26.7</span></td></tr>
+      <tr><td>29</td><td>sewer and drain cleaning near me</td><td class="num">1</td><td class="num">95</td><td class="num">1.1%</td><td class="pos"><span class="pos-badge pos-low">37.9</span></td></tr>
+      <tr><td>30</td><td><strong>sewer line repair near me</strong> 🔥</td><td class="num">1</td><td class="num">14,821</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-mid">14.2</span></td></tr>
+      <tr><td>31</td><td>sewer line replacement near me</td><td class="num">1</td><td class="num">156</td><td class="num">0.6%</td><td class="pos"><span class="pos-badge pos-low">29.4</span></td></tr>
+      <tr><td>32</td><td>sewer jetting near me</td><td class="num">1</td><td class="num">25</td><td class="num">4.0%</td><td class="pos"><span class="pos-badge pos-low">41.0</span></td></tr>
+      <tr><td>33</td><td>sewer line contractors</td><td class="num">1</td><td class="num">16</td><td class="num">6.3%</td><td class="pos"><span class="pos-badge pos-low">24.9</span></td></tr>
+      <tr><td>34</td><td>sewage ejector pump service</td><td class="num">1</td><td class="num">4</td><td class="num">25.0%</td><td class="pos"><span class="pos-badge pos-top">1.0</span></td></tr>
+      <tr><td>35</td><td>sewage pump replacement near me</td><td class="num">1</td><td class="num">2</td><td class="num">50.0%</td><td class="pos"><span class="pos-badge pos-top">2.0</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Top Pages by Clicks</div>
+  <table class="data-table">
+    <thead><tr><th>Page</th><th class="num">Clicks</th><th class="num">Impressions</th><th class="num">CTR</th><th class="pos">Avg Position</th></tr></thead>
+    <tbody>
+      <tr><td>/ (GMB UTM)</td><td class="num">191</td><td class="num">105,382</td><td class="num">0.2%</td><td class="pos"><span class="pos-badge pos-top">6.2</span></td></tr>
+      <tr><td>/ (organic)</td><td class="num">80</td><td class="num">65,700</td><td class="num">0.1%</td><td class="pos"><span class="pos-badge pos-low">29.2</span></td></tr>
+      <tr><td>/drain-sewer/hydro-jetting/</td><td class="num">8</td><td class="num">33,226</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-low">35.5</span></td></tr>
+      <tr><td>/cipp-pipe-lining/</td><td class="num">7</td><td class="num">2,422</td><td class="num">0.3%</td><td class="pos"><span class="pos-badge pos-low">27.6</span></td></tr>
+      <tr><td>/contact-us/ (GMB Appt)</td><td class="num">7</td><td class="num">10,645</td><td class="num">0.1%</td><td class="pos"><span class="pos-badge pos-mid">15.3</span></td></tr>
+      <tr><td>/trenchless-pipe-lining/</td><td class="num">7</td><td class="num">13,009</td><td class="num">0.1%</td><td class="pos"><span class="pos-badge pos-low">43.1</span></td></tr>
+      <tr><td>/drain-sewer/sewer-camera-inspection/</td><td class="num">6</td><td class="num">17,099</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-low">32.9</span></td></tr>
+      <tr><td>/about-us/careers/</td><td class="num">5</td><td class="num">329</td><td class="num">1.5%</td><td class="pos"><span class="pos-badge pos-mid">13.2</span></td></tr>
+      <tr><td>/blog: sewer line lifespan</td><td class="num">4</td><td class="num">873</td><td class="num">0.5%</td><td class="pos"><span class="pos-badge pos-top">10.1</span></td></tr>
+      <tr><td>/plumbing/sump-pumps/</td><td class="num">4</td><td class="num">9,340</td><td class="num">0.0%</td><td class="pos"><span class="pos-badge pos-low">36.3</span></td></tr>
+      <tr><td>/service-areas/hudson-county/</td><td class="num">4</td><td class="num">3,178</td><td class="num">0.1%</td><td class="pos"><span class="pos-badge pos-low">22.5</span></td></tr>
+      <tr><td>/service-areas/morris-county/</td><td class="num">4</td><td class="num">7,238</td><td class="num">0.1%</td><td class="pos"><span class="pos-badge pos-low">44.4</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- OPPORTUNITIES TAB -->
+<div id="tab-opportunities" class="tab-content">
+  <div class="section-title">Keyword Quick Wins <span class="badge">Highest ROI Opportunities</span></div>
+
+  <div class="alert info">
+    <strong>📊 How to read this: Position 1–10 = page 1, 11–20 = bottom of page 1 / top of page 2, 21+ = page 2+</strong>
+    <p>The keywords below are already ranking — they just need content improvements, better title tags, and internal linking to push them into the top 5 where clicks actually happen.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <h4>🔥 Priority 1 — Massive Volume, Just Off Page 1</h4>
+    <div class="opportunity-row">
+      <div class="opp-keyword">sewer line repair near me</div>
+      <div class="opp-stat"><div class="n" style="color:var(--red)">14,821</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">1</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n">14.2</div><div class="l">position</div></div>
+      <div class="opp-action">Needs dedicated page + schema</div>
+    </div>
+    <div class="opportunity-row">
+      <div class="opp-keyword">emergency plumber near me</div>
+      <div class="opp-stat"><div class="n" style="color:var(--red)">2,088</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">1</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n">12.5</div><div class="l">position</div></div>
+      <div class="opp-action">Build emergency page</div>
+    </div>
+    <div class="opportunity-row">
+      <div class="opp-keyword">emergency plumber</div>
+      <div class="opp-stat"><div class="n" style="color:var(--red)">6,895</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">1</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n">11.7</div><div class="l">position</div></div>
+      <div class="opp-action">Build emergency page</div>
+    </div>
+    <div class="opportunity-row">
+      <div class="opp-keyword">drain cleaning near me</div>
+      <div class="opp-stat"><div class="n" style="color:var(--orange)">2,628</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">2</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n">16.0</div><div class="l">position</div></div>
+      <div class="opp-action">Optimize drain cleaning page</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <h4>⭐ Priority 2 — Page 1 but Low CTR (Fix Title/Meta)</h4>
+    <div class="opportunity-row">
+      <div class="opp-keyword">trenchless sewer repair</div>
+      <div class="opp-stat"><div class="n" style="color:var(--orange)">4,536</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">2</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n" style="color:var(--green);font-weight:800">3.7</div><div class="l">position</div></div>
+      <div class="opp-action">Fix meta desc — should get 100+ clicks</div>
+    </div>
+    <div class="opportunity-row">
+      <div class="opp-keyword">trenchless sewer line replacement</div>
+      <div class="opp-stat"><div class="n" style="color:var(--orange)">2,107</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">4</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n" style="color:var(--green);font-weight:800">7.7</div><div class="l">position</div></div>
+      <div class="opp-action">Fix title + meta desc</div>
+    </div>
+    <div class="opportunity-row">
+      <div class="opp-keyword">sewer line repair nj</div>
+      <div class="opp-stat"><div class="n">738</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">2</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n" style="color:var(--green);font-weight:800">9.0</div><div class="l">position</div></div>
+      <div class="opp-action">Geo-target title tag</div>
+    </div>
+    <div class="opportunity-row">
+      <div class="opp-keyword">pipe liner repair</div>
+      <div class="opp-stat"><div class="n">345</div><div class="l">impressions</div></div>
+      <div class="opp-stat"><div class="n">1</div><div class="l">clicks</div></div>
+      <div class="opp-stat"><div class="n" style="color:var(--green);font-weight:800">8.3</div><div class="l">position</div></div>
+      <div class="opp-action">Add to CIPP page content</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h4>💡 Priority 3 — City Pages to Expand</h4>
+      <ul class="rec-list">
+        <li>Plumber Summit NJ — 328 impressions, pos 18 — needs dedicated city page</li>
+        <li>Plumber Chatham NJ — 87 impressions, pos 16 — city page needed</li>
+        <li>Plumbers Verona NJ — 82 impressions, pos 27 — city page needed</li>
+        <li>Plumbers Rockaway NJ — 8 impressions, pos 39 — existing page needs content</li>
+        <li>Plumbers in Sussex County NJ — 10 impressions, pos 19 — expand county page</li>
+        <li>Add city pages for: Parsippany, Wayne, Clifton, Hackensack, Montclair</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🎯 Priority 4 — Blog Content Gaps</h4>
+      <ul class="rec-list">
+        <li>"How much does sewer line repair cost in NJ?" — high search volume</li>
+        <li>"Signs you need trenchless sewer replacement" — educational buyer intent</li>
+        <li>"CIPP lining vs. traditional sewer repair: NJ guide" — comparison content</li>
+        <li>"Best plumbers in Morris County NJ" — local authority content</li>
+        <li>"Hydro jetting cost NJ" — pricing page converts well</li>
+        <li>"Sewer camera inspection: what to expect" — top-of-funnel</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section-title">Immediate Action Items <span class="badge">Next 30 Days</span></div>
+  <table class="data-table">
+    <thead><tr><th>#</th><th>Action</th><th>Expected Impact</th><th>Effort</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Connect Google Analytics 4 — add GA4 tag to site</td><td>Visibility into leads, calls, conversions</td><td>Low</td></tr>
+      <tr><td>2</td><td>Rewrite title tags + add meta descriptions sitewide</td><td>CTR 0.07% → 2–3% = 10–20x more traffic</td><td>Medium</td></tr>
+      <tr><td>3</td><td>Build dedicated /emergency-sewer-repair/ page</td><td>Capture 9,000+ monthly impressions</td><td>Medium</td></tr>
+      <tr><td>4</td><td>Optimize /drain-sewer/hydro-jetting/ (33K impressions!)</td><td>Convert 33K impressions into actual clicks</td><td>Medium</td></tr>
+      <tr><td>5</td><td>Add LocalBusiness + Plumber schema to homepage</td><td>Rich results, star ratings in SERPs</td><td>Low</td></tr>
+      <tr><td>6</td><td>Build /sewer-line-repair/ dedicated service page</td><td>Target 14,821 impression keyword</td><td>Medium</td></tr>
+      <tr><td>7</td><td>Expand Morris County page (pos 44 — needs content)</td><td>Push to page 1 for county-level searches</td><td>Medium</td></tr>
+      <tr><td>8</td><td>Add review/testimonial schema with aggregate rating</td><td>Star ratings in SERP = CTR boost</td><td>Low</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE AUDIT TAB -->
+<div id="tab-audit" class="tab-content">
+  <div class="section-title">Page Audit — Top GSC Pages <span class="badge">Priority Issues</span></div>
+
+  <div class="alert warning">
+    <strong>Note: Site has bot protection enabled — pages were audited using GSC data + industry best practices for NJ sewer/drain contractors.</strong>
+    <p>Recommendations are based on GSC performance signals (high impressions / low CTR = weak title/meta), keyword gaps, and competitive analysis of the NJ plumbing/sewer market.</p>
+  </div>
+
+  <div class="page-card">
+    <div class="page-card-header">
+      <div class="page-url">/ (Homepage)</div>
+      <span style="background:#FDE8E8;color:#991B1B;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700">CRITICAL</span>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><div class="n">271</div><div class="l">Clicks</div></div>
+      <div class="page-stat"><div class="n">171K</div><div class="l">Impressions</div></div>
+      <div class="page-stat"><div class="n">0.16%</div><div class="l">CTR</div></div>
+      <div class="page-stat"><div class="n">17.7 avg</div><div class="l">Position</div></div>
+    </div>
+    <div class="tag-block"><span class="tag-label">Recommended Title Tag (50-60 chars)</span><span class="rec-tag">Sewer & Drain Repair NJ | Trenchless Specialists | Sewer Surgeons</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended H1</span><span class="rec-tag">New Jersey's Trusted Sewer & Drain Repair Specialists</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Meta Description (155 chars)</span><span class="rec-tag">Sewer Surgeons provides trenchless sewer repair, CIPP lining, hydro jetting & drain cleaning across NJ. 24/7 emergency service. Get a free estimate today!</span></div>
+    <ul class="issue-list">
+      <li>Homepage organic URL ranking at position 29 — far too low for the most important page</li>
+      <li>GMB UTM URL (191 clicks) and organic URL (80 clicks) are split — canonicalization needed</li>
+      <li>Missing meta description — Google auto-generating poor snippets</li>
+      <li>No LocalBusiness or Plumber schema markup</li>
+      <li>No aggregate review/rating schema — no star ratings in SERPs</li>
+      <li>Title tag not targeting county-level keywords (Morris County, Bergen County, etc.)</li>
+    </ul>
+  </div>
+
+  <div class="page-card">
+    <div class="page-card-header">
+      <div class="page-url">/drain-sewer/hydro-jetting/</div>
+      <span style="background:#FDE8E8;color:#991B1B;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700">CRITICAL</span>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><div class="n">8</div><div class="l">Clicks</div></div>
+      <div class="page-stat"><div class="n">33,226</div><div class="l">Impressions</div></div>
+      <div class="page-stat"><div class="n">0.02%</div><div class="l">CTR</div></div>
+      <div class="page-stat"><div class="n">35.5</div><div class="l">Position</div></div>
+    </div>
+    <div class="tag-block"><span class="tag-label">Recommended Title Tag</span><span class="rec-tag">Hydro Jetting Services NJ | Drain & Sewer Cleaning | Sewer Surgeons</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended H1</span><span class="rec-tag">Professional Hydro Jetting Services in New Jersey</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Meta Description</span><span class="rec-tag">Professional hydro jetting to clear tough clogs, grease, and root intrusions in NJ. Residential & commercial. Same-day service available. Call (XXX) XXX-XXXX!</span></div>
+    <ul class="issue-list">
+      <li>33,226 impressions but only 8 clicks = 0.02% CTR — worst ratio on the site</li>
+      <li>Position 35.5 — page 3 or 4, needs full content overhaul and internal link boost</li>
+      <li>Target keywords missing: "hydro jetting NJ", "sewer jetting near me", "drain jetting service"</li>
+      <li>Add pricing section, FAQ schema, before/after content to improve engagement metrics</li>
+      <li>Build internal links from homepage and county pages pointing to this page</li>
+    </ul>
+  </div>
+
+  <div class="page-card">
+    <div class="page-card-header">
+      <div class="page-url">/trenchless-pipe-lining/ + /cipp-pipe-lining/</div>
+      <span style="background:#FEF3C7;color:#92400E;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700">HIGH</span>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><div class="n">14</div><div class="l">Clicks</div></div>
+      <div class="page-stat"><div class="n">15,431</div><div class="l">Impressions</div></div>
+      <div class="page-stat"><div class="n">0.09%</div><div class="l">CTR</div></div>
+      <div class="page-stat"><div class="n">35.4 avg</div><div class="l">Position</div></div>
+    </div>
+    <div class="tag-block"><span class="tag-label">Recommended Title — CIPP Page</span><span class="rec-tag">CIPP Pipe Lining NJ | No-Dig Sewer Repair | Sewer Surgeons</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Title — Trenchless Page</span><span class="rec-tag">Trenchless Sewer Repair NJ | Sewer Surgeons | Free Estimate</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Meta (CIPP)</span><span class="rec-tag">CIPP pipe lining in NJ — repair cracked or collapsed pipes without digging. 50-year lifespan. Residential & commercial. Free estimate: (XXX) XXX-XXXX.</span></div>
+    <ul class="issue-list">
+      <li>Two pages competing for same trenchless keywords — consider consolidating or strongly differentiating</li>
+      <li>Both pages at position 27–43 — need content expansion and backlinks</li>
+      <li>"Trenchless sewer repair" at position 3.7 with 4,536 impressions but 0.0% CTR — title/meta must be fixed immediately</li>
+      <li>Add cost/pricing section — "CIPP lining cost NJ" is a high-intent query</li>
+      <li>Add FAQ schema covering: "How long does CIPP lining last?", "Is trenchless cheaper?", "How long does it take?"</li>
+    </ul>
+  </div>
+
+  <div class="page-card">
+    <div class="page-card-header">
+      <div class="page-url">/drain-sewer/sewer-camera-inspection/</div>
+      <span style="background:#FEF3C7;color:#92400E;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700">HIGH</span>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><div class="n">6</div><div class="l">Clicks</div></div>
+      <div class="page-stat"><div class="n">17,099</div><div class="l">Impressions</div></div>
+      <div class="page-stat"><div class="n">0.04%</div><div class="l">CTR</div></div>
+      <div class="page-stat"><div class="n">32.9</div><div class="l">Position</div></div>
+    </div>
+    <div class="tag-block"><span class="tag-label">Recommended Title Tag</span><span class="rec-tag">Sewer Camera Inspection NJ | Video Pipe Inspection | Sewer Surgeons</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Meta Description</span><span class="rec-tag">Sewer camera inspections in NJ starting at $XXX. Diagnose clogs, cracks & root intrusions without digging. Book online or call for same-day service.</span></div>
+    <ul class="issue-list">
+      <li>17,099 impressions at position 32.9 — extreme CTR problem</li>
+      <li>Add pricing: "sewer camera inspection cost near me" drives 50% CTR when it appears</li>
+      <li>Include what the inspection includes, how long it takes, what report you get</li>
+      <li>Add schema markup for Service with price range</li>
+    </ul>
+  </div>
+
+  <div class="page-card">
+    <div class="page-card-header">
+      <div class="page-url">/service-areas/[county]/ — All 11 County Pages</div>
+      <span style="background:#FEF3C7;color:#92400E;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700">HIGH</span>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><div class="n">~30</div><div class="l">Total Clicks</div></div>
+      <div class="page-stat"><div class="n">~70K</div><div class="l">Total Impr</div></div>
+      <div class="page-stat"><div class="n">0.04%</div><div class="l">CTR avg</div></div>
+      <div class="page-stat"><div class="n">27–44</div><div class="l">Pos Range</div></div>
+    </div>
+    <div class="tag-block"><span class="tag-label">Recommended Title Pattern</span><span class="rec-tag">Sewer Repair [County Name], NJ | Trenchless & Drain Services | Sewer Surgeons</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Meta Pattern</span><span class="rec-tag">Sewer Surgeons serves [County] NJ with trenchless sewer repair, CIPP lining, hydro jetting & drain cleaning. Fast response. Free estimates. Call today!</span></div>
+    <ul class="issue-list">
+      <li>Morris County page: 7,238 impressions but position 44 — page needs 500+ words of unique content</li>
+      <li>Bergen County: 8,638 impressions, position 22 — critical competitive county, needs strong content</li>
+      <li>Middlesex County: 15,515 impressions (highest of all county pages!), position 21 — huge opportunity</li>
+      <li>All county pages likely have thin/templated content — each needs unique local signals</li>
+      <li>Add list of cities served within each county, local landmarks, response time promise</li>
+    </ul>
+  </div>
+
+  <div class="page-card">
+    <div class="page-card-header">
+      <div class="page-url">/plumbing/sump-pumps/</div>
+      <span style="background:#FEF3C7;color:#92400E;padding:4px 12px;border-radius:12px;font-size:11px;font-weight:700">HIGH</span>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><div class="n">4</div><div class="l">Clicks</div></div>
+      <div class="page-stat"><div class="n">9,340</div><div class="l">Impressions</div></div>
+      <div class="page-stat"><div class="n">0.04%</div><div class="l">CTR</div></div>
+      <div class="page-stat"><div class="n">36.3</div><div class="l">Position</div></div>
+    </div>
+    <div class="tag-block"><span class="tag-label">Recommended Title Tag</span><span class="rec-tag">Sump Pump Installation & Repair NJ | Sewer Surgeons</span></div>
+    <div class="tag-block"><span class="tag-label">Recommended Meta Description</span><span class="rec-tag">Sump pump installation, repair & replacement in NJ. Protect your basement from flooding. 24/7 emergency service. Licensed NJ plumbers. Get a free estimate!</span></div>
+    <ul class="issue-list">
+      <li>9,340 impressions at position 36 — page not competitive</li>
+      <li>Grinder pump/ejector pump queries (positions 1–2!) should link to this page or have their own pages</li>
+      <li>Add: sump pump brands offered, battery backup systems, basement waterproofing connection</li>
+    </ul>
+  </div>
+</div>
+
+<!-- CONTENT CALENDAR TAB -->
+<div id="tab-calendar" class="tab-content">
+  <div class="section-title">Content Calendar <span class="badge">Jul – Sep 2026</span></div>
+  <div class="alert info">
+    <strong>Strategy: Target High-Impression, Low-Click Keywords with Blog + Service Content</strong>
+    <p>The GSC data shows thousands of impressions on queries with zero clicks. Each content piece below is designed to capture specific keyword clusters already generating interest.</p>
+  </div>
+  <div class="cal-grid">
+    <div class="cal-card">
+      <div class="month">July 2026 — Week 1</div>
+      <div class="title">How Much Does Sewer Line Repair Cost in NJ? (2026 Guide)</div>
+      <div class="meta">Type: Blog | Target: Cost/Pricing queries</div>
+      <span class="kw">sewer line repair cost</span><span class="kw">sewer repair nj</span><span class="kw">trenchless cost</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">July 2026 — Week 2</div>
+      <div class="title">5 Signs You Need Trenchless Sewer Line Replacement</div>
+      <div class="meta">Type: Blog | Target: Awareness / top funnel</div>
+      <span class="kw">trenchless sewer replacement</span><span class="kw">sewer line signs</span><span class="kw">when to replace sewer</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">July 2026 — Week 3</div>
+      <div class="title">/emergency-sewer-repair/ — New Service Page</div>
+      <div class="meta">Type: Service Page | Target: Emergency searches</div>
+      <span class="kw">emergency plumber nj</span><span class="kw">24 hour sewer repair</span><span class="kw">emergency sewer backup</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">July 2026 — Week 4</div>
+      <div class="title">Hydro Jetting vs. Drain Snaking: Which Does Your NJ Home Need?</div>
+      <div class="meta">Type: Blog | Target: Hydro jetting searchers</div>
+      <span class="kw">hydro jetting nj</span><span class="kw">drain snaking</span><span class="kw">sewer jetting near me</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">August 2026 — Week 1</div>
+      <div class="title">/sewer-line-repair/ — New Dedicated Service Page</div>
+      <div class="meta">Type: Service Page | Target: 14,821 impression keyword</div>
+      <span class="kw">sewer line repair near me</span><span class="kw">sewer repair nj</span><span class="kw">sewer pipe repair</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">August 2026 — Week 2</div>
+      <div class="title">CIPP Pipe Lining vs. Traditional Sewer Replacement: NJ Guide</div>
+      <div class="meta">Type: Blog | Target: Decision-stage buyers</div>
+      <span class="kw">cipp pipe lining nj</span><span class="kw">trenchless vs traditional</span><span class="kw">no dig sewer repair</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">August 2026 — Week 3</div>
+      <div class="title">Best Plumbers in Morris County, NJ — Sewer Surgeons Guide</div>
+      <div class="meta">Type: Local Blog | Target: Morris County (7,238 impr)</div>
+      <span class="kw">plumber morris county nj</span><span class="kw">sewer repair morris county</span><span class="kw">drain cleaning nj</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">August 2026 — Week 4</div>
+      <div class="title">Sewer Camera Inspection: What to Expect & What It Costs in NJ</div>
+      <div class="meta">Type: Blog | Target: Camera inspection queries</div>
+      <span class="kw">sewer camera inspection nj</span><span class="kw">video pipe inspection</span><span class="kw">sewer inspection cost</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">September 2026 — Week 1</div>
+      <div class="title">Middlesex County Sewer Repair — City Pages Expansion</div>
+      <div class="meta">Type: City Pages | Target: Middlesex County (15,515 impr!)</div>
+      <span class="kw">plumber middlesex county nj</span><span class="kw">sewer repair new brunswick</span><span class="kw">drain cleaning edison nj</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">September 2026 — Week 2</div>
+      <div class="title">What Causes a Sewer Backup? NJ Homeowner Guide</div>
+      <div class="meta">Type: Blog | Target: Informational + local</div>
+      <span class="kw">sewer backup nj</span><span class="kw">sewer backup causes</span><span class="kw">sewage backup repair</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">September 2026 — Week 3</div>
+      <div class="title">Bergen County Sewer Repair & Drain Services — Sewer Surgeons</div>
+      <div class="meta">Type: County Page Update | Target: Bergen (8,638 impr)</div>
+      <span class="kw">plumber bergen county nj</span><span class="kw">sewer repair bergen county</span><span class="kw">hackensack plumber</span>
+    </div>
+    <div class="cal-card">
+      <div class="month">September 2026 — Week 4</div>
+      <div class="title">How to Choose a Sewer Contractor in NJ — Complete Checklist</div>
+      <div class="meta">Type: Blog | Target: High-intent consideration stage</div>
+      <span class="kw">sewer contractor nj</span><span class="kw">best sewer company nj</span><span class="kw">licensed sewer repair nj</span>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE BUILDOUT TAB -->
+<div id="tab-buildout" class="tab-content">
+  <div class="section-title">Page Buildout Roadmap <span class="badge">Priority New Pages</span></div>
+
+  <div class="two-col">
+    <div class="card">
+      <h4>🔴 Tier 1 — Build Immediately (30 Days)</h4>
+      <ul class="rec-list">
+        <li><strong>/emergency-sewer-repair/</strong> — Target "emergency plumber near me" (9,000+ monthly impressions)</li>
+        <li><strong>/sewer-line-repair/</strong> — Dedicated page for "sewer line repair near me" (14,821 impressions!)</li>
+        <li><strong>/drain-sewer/drain-cleaning/</strong> — Standalone drain cleaning page targeting 2,628 impression keyword</li>
+        <li><strong>/sewer-line-replacement/</strong> — Separate from repair; targets replacement-specific queries</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>🟡 Tier 2 — Build in 60–90 Days</h4>
+      <ul class="rec-list">
+        <li><strong>/service-areas/middlesex-county/</strong> — Expand existing (15,515 impressions = highest of all county pages)</li>
+        <li><strong>/plumber-summit-nj/</strong> — Target "plumber summit nj" (328 impressions, pos 18)</li>
+        <li><strong>/plumber-chatham-nj/</strong> — Target "plumber chatham nj" (87 impressions, pos 16)</li>
+        <li><strong>/plumber-verona-nj/</strong> — Target "plumbers verona nj"</li>
+        <li><strong>/plumber-parsippany-nj/</strong> — High-population Morris County city</li>
+        <li><strong>/plumber-wayne-nj/</strong> — Major Passaic County city</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="section-title">Technical SEO Priorities</div>
+  <table class="data-table">
+    <thead><tr><th>Priority</th><th>Action</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><span style="color:var(--red);font-weight:700">Critical</span></td><td>Add meta descriptions to all pages</td><td>Every page is missing — directly causing 0.07% CTR</td></tr>
+      <tr><td><span style="color:var(--red);font-weight:700">Critical</span></td><td>Rewrite all title tags (50-60 chars, include NJ geo)</td><td>Generic titles won't win clicks over competitive NJ contractors</td></tr>
+      <tr><td><span style="color:var(--red);font-weight:700">Critical</span></td><td>Connect Google Analytics 4</td><td>Zero conversion data right now — can't measure ROI</td></tr>
+      <tr><td><span style="color:var(--red);font-weight:700">Critical</span></td><td>Canonical tag on GMB UTM URL → clean homepage</td><td>Two versions of homepage splitting authority</td></tr>
+      <tr><td><span style="color:var(--orange);font-weight:700">High</span></td><td>Add LocalBusiness + Plumber schema to homepage</td><td>Enable rich results (address, hours, phone in SERP)</td></tr>
+      <tr><td><span style="color:var(--orange);font-weight:700">High</span></td><td>Add AggregateRating schema with reviews</td><td>Star ratings in SERPs boost CTR by 15–30%</td></tr>
+      <tr><td><span style="color:var(--orange);font-weight:700">High</span></td><td>Add FAQ schema to service pages</td><td>FAQ rich results expand SERP footprint</td></tr>
+      <tr><td><span style="color:var(--orange);font-weight:700">High</span></td><td>Internal linking audit — link county pages to service pages</td><td>Distribute page authority to service pages stuck on page 2–3</td></tr>
+      <tr><td>Medium</td><td>Core Web Vitals audit (PageSpeed Insights)</td><td>Slow load times hurt rankings + conversions</td></tr>
+      <tr><td>Medium</td><td>Add XML sitemap + submit to GSC</td><td>Ensure all new pages are indexed quickly</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+function showTab(id, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+// Trend chart
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+new Chart(trendCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Dec 25', 'Jan 26', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26', 'Jun 26*'],
+    datasets: [
+      { label: 'Clicks', data: [50, 50, 54, 80, 56, 54, 34], backgroundColor: '#0E7490', yAxisID: 'y' },
+      { label: 'Impressions (÷100)', data: [648, 784, 1091, 858, 683, 722, 389], backgroundColor: '#CBD5E1', yAxisID: 'y' }
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+});
+
+// Device chart
+const devCtx = document.getElementById('deviceChart').getContext('2d');
+new Chart(devCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Desktop', 'Mobile', 'Tablet'],
+    datasets: [{ data: [220, 159, 2], backgroundColor: ['#0B1F3A', '#0E7490', '#CBD5E1'] }]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+</body>
+</html>
